@@ -3819,6 +3819,7 @@ html[data-theme="dark"] .mini-card.is-sealed { filter: brightness(.68); }
       const error = new Error(typeof data.detail === 'string' ? data.detail : '요청을 처리하지 못했어요.');
       error.status = response.status;
       error.code = data.code;
+      error.details = data;
       throw error;
     }
     return data;
@@ -3894,6 +3895,8 @@ html[data-theme="dark"] .mini-card.is-sealed { filter: brightness(.68); }
     favorite: async (id, favorite) => record(await send(`${url(id)}/favorite`, 'PATCH', { favorite })),
     deleteImpact: id => root.MomentAuth.request(`${url(id)}/delete-impact`),
     remove: (id, confirmCardDeletion = false) => send(`${url(id)}?confirm_card_deletion=${confirmCardDeletion}`, 'DELETE'),
+    removeAll: (confirmCardDeletion = false) => send(`/api/records?confirm_card_deletion=${confirmCardDeletion}`, 'DELETE'),
+    importRecords: entries => send('/api/records/import', 'POST', { entries }),
   };
 })(globalThis);
 

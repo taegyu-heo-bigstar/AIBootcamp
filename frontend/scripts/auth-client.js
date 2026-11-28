@@ -15,6 +15,7 @@
       const error = new Error(typeof data.detail === 'string' ? data.detail : '요청을 처리하지 못했어요.');
       error.status = response.status;
       error.code = data.code;
+      error.details = data;
       throw error;
     }
     return data;

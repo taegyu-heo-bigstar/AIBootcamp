@@ -22,5 +22,7 @@
     favorite: async (id, favorite) => record(await send(`${url(id)}/favorite`, 'PATCH', { favorite })),
     deleteImpact: id => root.MomentAuth.request(`${url(id)}/delete-impact`),
     remove: (id, confirmCardDeletion = false) => send(`${url(id)}?confirm_card_deletion=${confirmCardDeletion}`, 'DELETE'),
+    removeAll: (confirmCardDeletion = false) => send(`/api/records?confirm_card_deletion=${confirmCardDeletion}`, 'DELETE'),
+    importRecords: entries => send('/api/records/import', 'POST', { entries }),
   };
 })(globalThis);
