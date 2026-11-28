@@ -3802,7 +3802,64 @@ html[data-theme="dark"] .mini-card.is-sealed { filter: brightness(.68); }
     <div id="toast" class="toast" role="status" hidden><span id="toast-copy"></span><button type="button" data-toast-undo>되돌리기</button></div>
     <noscript>기록을 작성하려면 JavaScript를 켜 주세요.</noscript>
     <script>
-      (function(root, factory) {
+      /* Authentication requests share the same origin and keep access tokens in memory. */
+(function (root) {
+  let token = null;
+  let refreshInFlight = null;
+  let refreshTimer = null;
+
+  async function request(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const response = await fetch(path, { ...options, headers, credentials: 'same-origin' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(typeof data.detail === 'string' ? data.detail : '요청을 처리하지 못했어요.');
+      error.status = response.status;
+      error.code = data.code;
+      throw error;
+    }
+    return data;
+  }
+
+  function acceptSession(data) {
+    token = data.access_token;
+    clearTimeout(refreshTimer);
+    if (!data.consent_required && Number.isFinite(data.expires_in)) {
+      refreshTimer = setTimeout(() => { void root.MomentAuth.refresh().catch(() => {}); },
+        Math.max(1000, (data.expires_in - 60) * 1000));
+    }
+    return data;
+  }
+
+  root.MomentAuth = {
+    policies: () => request('/api/auth/consent-policies'),
+    login: async (login_id, password) => acceptSession(await request('/api/auth/login', {
+      method: 'POST', body: JSON.stringify({ login_id, password }),
+    })),
+    register: async (data) => acceptSession(await request('/api/auth/register', {
+      method: 'POST', body: JSON.stringify(data),
+    })),
+    updateConsents: async (consents) => acceptSession(await request('/api/auth/consents', {
+      method: 'PUT', body: JSON.stringify({ consents }),
+    })),
+    refresh: async () => {
+      if (!refreshInFlight) {
+        refreshInFlight = request('/api/auth/refresh', { method: 'POST' })
+          .then(acceptSession).finally(() => { refreshInFlight = null; });
+      }
+      return refreshInFlight;
+    },
+    logout: async () => {
+      try { return await request('/api/auth/logout', { method: 'POST' }); }
+      finally { token = null; clearTimeout(refreshTimer); }
+    },
+    me: () => request('/api/auth/me'),
+  };
+})(globalThis);
+
+(function(root, factory) {
   const api=factory();
   if(typeof module==='object') module.exports=api;
   else root.MomentRecordId=api;
@@ -4809,7 +4866,18 @@ app.querySelectorAll(".flip-scene").forEach(scene=>{
 
     </script>
     <script>
-      (() => {
+      async function startMoment() {
+        if (location.protocol !== 'file:') {
+          try {
+            const session = await MomentAuth.refresh();
+            if (session.consent_required) { location.replace('/auth.html'); return; }
+          } catch (error) {
+            if (error.status === 401) { location.replace('/auth.html'); return; }
+            document.getElementById('app').textContent = '로그인 상태를 확인하지 못했어요. 연결을 확인하고 새로고침해 주세요.';
+            return;
+          }
+        }
+        (() => {
   "use strict";
   const app = document.getElementById("app"),
     E = CardexCore.escapeHTML;
@@ -6570,13 +6638,17 @@ function profilePanel() {
     ${group("notice", "알림", notice("notifyDaily", "매일 기록 알림", "켜 두면 알림이 준비된 뒤 오후 9:00에 알려드릴게요") + notice("notifyAnalysis", "카드 분석 완료 알림", "켜 두면 알림이 준비된 뒤 카드가 열릴 때 알려드릴게요") + '<p class="notice-note">이 기기에서는 아직 알림을 보낼 수 없어요. 설정만 저장해 두었다가 알림이 준비되면 사용해요.</p>')}
     ${group("records", "기록", `<label class="switch-row pref-row"><span class="pref-text"><strong>시연 모드</strong><small>합성 데이터로 화면을 보여줘요 · 실제 기록과 섞이지 않아요</small></span><input type="checkbox" role="switch" data-action="preview" ${state.mode === "example" ? "checked" : ""}></label>`)}
     ${group("data", "데이터", pref("모든 기록 삭제", "기록은 이 브라우저에만 보관돼요. 계정·동기화·서버 백업은 없어요", btn("delete-all", "삭제", "secondary danger", 'aria-label="모든 기록 삭제" aria-haspopup="dialog"')))}
-    ${group("about", "정보", pref("앱 정보 · 글꼴 라이선스", 'AI 감정 읽기는 아직 연결 전이라 실제 기록의 카드는 봉인해 두어요 · Moment Sans(Pretendard 기반), Bricolage Grotesque (SIL OFL)', '<button type="button" class="secondary" data-profile-action="license" aria-haspopup="dialog">라이선스 보기</button>'))}
+    ${group("about", "정보", pref("계정", "로그인과 로그아웃", '<button type="button" class="secondary" data-profile-action="account">계정</button>') + pref("앱 정보 · 글꼴 라이선스", 'AI 감정 읽기는 아직 연결 전이라 실제 기록의 카드는 봉인해 두어요 · Moment Sans(Pretendard 기반), Bricolage Grotesque (SIL OFL)', '<button type="button" class="secondary" data-profile-action="license" aria-haspopup="dialog">라이선스 보기</button>'))}
     </section>
     </div></div>
     <dialog id="profile-dialog" class="read-dialog profile-dialog" aria-labelledby="profile-dialog-title"><form method="dialog"><h2 id="profile-dialog-title">프로필 편집</h2><label class="profile-field" for="profile-name-input">닉네임 <small class="muted">최대 ${MomentProfile.NAME_MAX}자</small><input id="profile-name-input" type="text" maxlength="${MomentProfile.NAME_MAX * 2}" value="${E(profile.name)}" autocomplete="nickname"></label><fieldset class="profile-icons"><legend>아이콘</legend>${MomentProfile.ICONS.map(id => `<label class="icon-option"><input type="radio" name="profile-icon" value="${id}" ${id === profile.icon ? "checked" : ""}><span style="--avatar:${profile.color}" aria-hidden="true">${profileIcon(id)}</span><span class="sr-only">${MomentProfile.ICON_LABELS[id]}</span></label>`).join("")}</fieldset><fieldset class="profile-colors"><legend>아바타 색</legend>${MomentProfile.COLORS.map((c, i) => `<label class="color-option"><input type="radio" name="profile-color" value="${c}" ${c === profile.color ? "checked" : ""}><span style="--avatar:${c}" aria-hidden="true">${profileIcon(profile.icon)}</span><span class="sr-only">색 ${i + 1}</span></label>`).join("")}</fieldset><div class="row"><button type="button" class="quiet" data-profile-cancel>취소</button><button type="submit" class="primary" value="save">저장</button></div></form></dialog></section>`;
 }
 function bindProfile() {
   if (state.view !== "settings") return;
+  app.querySelector('[data-profile-action="account"]')?.addEventListener('click', async () => {
+    try { await MomentAuth.logout(); location.assign('/auth.html'); }
+    catch (error) { openInfo('계정', error.message, app.querySelector('[data-profile-action="account"]')); }
+  });
   app.querySelectorAll("[data-profile-jump]").forEach(b => b.onclick = () => {
     profileSection = b.dataset.profileJump;
     app.querySelectorAll("[data-profile-jump]").forEach(x => x.removeAttribute("aria-current"));
@@ -7243,6 +7315,8 @@ function bindProfile() {
   });
 })();
 
+      }
+      void startMoment();
     </script>
   <script type="text/plain" id="embedded-font-license">== Moment Sans (Pretendard Variable subset) ==
 Embedded as "Moment Sans": a subset of Pretendard Variable 1.3.9 (wght 45-930, Hangul syllables U+AC00-D7A3, compatibility jamo, ASCII and a few symbols), made with frontend/tools/subset-ui-fonts.py.

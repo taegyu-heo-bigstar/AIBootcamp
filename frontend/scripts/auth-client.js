@@ -2,6 +2,7 @@
 (function (root) {
   let token = null;
   let refreshInFlight = null;
+  let refreshTimer = null;
 
   async function request(path, options = {}) {
     const headers = new Headers(options.headers || {});
@@ -20,6 +21,11 @@
 
   function acceptSession(data) {
     token = data.access_token;
+    clearTimeout(refreshTimer);
+    if (!data.consent_required && Number.isFinite(data.expires_in)) {
+      refreshTimer = setTimeout(() => { void root.MomentAuth.refresh().catch(() => {}); },
+        Math.max(1000, (data.expires_in - 60) * 1000));
+    }
     return data;
   }
 
@@ -43,7 +49,7 @@
     },
     logout: async () => {
       try { return await request('/api/auth/logout', { method: 'POST' }); }
-      finally { token = null; }
+      finally { token = null; clearTimeout(refreshTimer); }
     },
     me: () => request('/api/auth/me'),
   };

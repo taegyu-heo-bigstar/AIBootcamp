@@ -25,7 +25,20 @@
       /*__DOMAIN__*/
     </script>
     <script>
-      /*__APP__*/
+      async function startMoment() {
+        if (location.protocol !== 'file:') {
+          try {
+            const session = await MomentAuth.refresh();
+            if (session.consent_required) { location.replace('/auth.html'); return; }
+          } catch (error) {
+            if (error.status === 401) { location.replace('/auth.html'); return; }
+            document.getElementById('app').textContent = '로그인 상태를 확인하지 못했어요. 연결을 확인하고 새로고침해 주세요.';
+            return;
+          }
+        }
+        /*__APP__*/
+      }
+      void startMoment();
     </script>
   </body>
 </html>

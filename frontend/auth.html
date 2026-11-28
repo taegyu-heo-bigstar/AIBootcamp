@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로그인 · 오늘의 모먼트</title>
+  <style>
+    body { margin: 0; background: #fff9db; color: #252421; font: 16px system-ui, sans-serif; }
+    main { max-width: 440px; margin: 6vh auto; padding: 24px; }
+    form { background: white; border-radius: 20px; padding: 24px; }
+    label { display: block; margin: 16px 0; }
+    input:not([type=checkbox]) { box-sizing: border-box; display: block; width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #aaa; border-radius: 8px; }
+    button { padding: 12px 18px; border: 0; border-radius: 8px; cursor: pointer; }
+    button[type=submit] { background: #f6d969; }
+    fieldset { border: 0; padding: 0; }
+    details { margin: 8px 0 16px; color: #555; }
+    #message { color: #a02626; min-height: 1.5em; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>오늘의 모먼트</h1>
+  <form id="auth-form">
+    <h2 id="heading">로그인</h2>
+    <label>아이디<input name="login_id" required autocomplete="username"></label>
+    <label>비밀번호<input name="password" type="password" required autocomplete="current-password"></label>
+    <div id="register-fields" hidden>
+      <label>이메일<input name="email" type="email" autocomplete="email"></label>
+      <label>닉네임<input name="nickname" maxlength="32" autocomplete="nickname"></label>
+    </div>
+    <fieldset id="policies" hidden><legend>이용 동의</legend></fieldset>
+    <p id="message" role="alert"></p>
+    <button type="submit">로그인</button>
+    <button type="button" id="switch-mode">회원가입</button>
+  </form>
+</main>
+<script src="/auth-client.js"></script>
+<script src="/auth-page.js"></script>
+</body>
+</html>

@@ -47,7 +47,7 @@ async function decorStyles() {
   return css;
 }
 const domain =
-  (await read("scripts/record-id.js")) + "\n" + (await read("scripts/core.js")) + "\n" + (await read("scripts/blob-art.js")) + "\n" + (await read("scripts/profile.js")) + "\n" + (await read("scripts/share-core.js")) +
+  (await read("scripts/auth-client.js")) + "\n" + (await read("scripts/record-id.js")) + "\n" + (await read("scripts/core.js")) + "\n" + (await read("scripts/blob-art.js")) + "\n" + (await read("scripts/profile.js")) + "\n" + (await read("scripts/share-core.js")) +
   "\n" +
   (await read("scripts/diary-core.js")) +
   "\n" +
