@@ -132,6 +132,7 @@ class DiaryRecord(Base):
     __tablename__ = "diary_records"
     __table_args__ = (
         UniqueConstraint("user_id", "client_record_id", name="uq_diary_user_client_record_id"),
+        UniqueConstraint("user_id", "record_date", name="uq_diary_user_record_date"),
         Index("ix_diary_records_user_date", "user_id", "record_date"),
         Index("ix_diary_records_user_card_key", "user_id", "card_key"),
     )

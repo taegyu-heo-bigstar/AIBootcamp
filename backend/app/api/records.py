@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from backend.app.api.deps import require_active_consents
 from backend.app.db.models import User
@@ -61,6 +62,9 @@ def post_record(
     except RecordServiceError as exc:
         db.rollback()
         return _error_response(exc)
+    except IntegrityError:
+        db.rollback()
+        return JSONResponse(status_code=409, content={"code": "RECORD_CONFLICT", "detail": "같은 날짜 또는 식별자의 기록이 이미 있습니다."})
 
 
 @router.post("/records/import", response_model=RecordImportResponse)
@@ -74,6 +78,9 @@ def post_import_records(
     except RecordServiceError as exc:
         db.rollback()
         return _error_response(exc)
+    except IntegrityError:
+        db.rollback()
+        return JSONResponse(status_code=409, content={"code": "RECORD_CONFLICT", "detail": "같은 날짜 또는 식별자의 기록이 이미 있습니다."})
 
 
 @router.put("/records/{record_id}", response_model=DiaryRecordOut)
@@ -88,6 +95,9 @@ def put_record(
     except RecordServiceError as exc:
         db.rollback()
         return _error_response(exc)
+    except IntegrityError:
+        db.rollback()
+        return JSONResponse(status_code=409, content={"code": "RECORD_CONFLICT", "detail": "같은 날짜의 기록이 이미 있습니다."})
 
 
 @router.patch("/records/{record_id}/favorite", response_model=DiaryRecordOut)
