@@ -225,7 +225,14 @@ def create_record(db: Session, user: User, payload: RecordCreateRequest) -> Diar
 def update_record(
     db: Session, user: User, client_record_id: str, payload: RecordUpdateRequest
 ) -> DiaryRecordOut:
-    row = _get_user_record(db, user, client_record_id)
+    row = db.scalar(select(DiaryRecord).where(
+        DiaryRecord.user_id == user.id,
+        DiaryRecord.client_record_id == client_record_id,
+    ).with_for_update())
+    if row is None:
+        raise RecordServiceError(404, "RECORD_NOT_FOUND", "기록을 찾을 수 없습니다.")
+    if payload.expected_version is not None and row.version != payload.expected_version:
+        raise RecordServiceError(409, "RECORD_CONFLICT", "다른 곳에서 기록이 변경되었습니다. 새로고침해 주세요.")
     old_card_key = row.card_key if row.analysis_status == "valid" else None
 
     row.text = payload.text

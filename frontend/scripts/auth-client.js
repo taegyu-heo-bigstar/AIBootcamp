@@ -52,5 +52,13 @@
       finally { token = null; clearTimeout(refreshTimer); }
     },
     me: () => request('/api/auth/me'),
+    request: async (path, options = {}) => {
+      try { return await request(path, options); }
+      catch (error) {
+        if (error.status !== 401) throw error;
+        await root.MomentAuth.refresh();
+        return request(path, options);
+      }
+    },
   };
 })(globalThis);

@@ -74,6 +74,7 @@ class RecordUpdateRequest(BaseModel):
 
     text: str = Field(min_length=1)
     record_date: date | None = None
+    expected_version: StrictInt | None = Field(default=None, ge=1)
 
     @field_validator("text")
     @classmethod
