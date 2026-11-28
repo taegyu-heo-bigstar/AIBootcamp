@@ -4605,13 +4605,14 @@ return {LIMIT,WARN,MAX_RECORDS,FILE_LIMIT,normalize,lengthState,recordLimitState
     if (currentEntryId !== null && !ids.has(currentEntryId)) fail();
     return { schemaVersion: 1, revision: value.revision, text, date, sessions: records, policy, currentEntryId, savedText };
   }
-  function create(indexedDB) {
+  function create(indexedDB, accountId = null) {
+    const databaseName = accountId === null ? DB_NAME : `${DB_NAME}-account-${encodeURIComponent(accountId)}`;
     let db, revision = 0, blocked = false, conflicted = false, queue = Promise.resolve();
     async function load() {
       if (db || blocked) throw Error('저장소는 이미 초기화되었어요. 새로고침해 주세요.');
       try {
         db = await new Promise((resolve, reject) => {
-          const request = indexedDB.open(DB_NAME, 1);
+          const request = indexedDB.open(databaseName, 1);
           let settled = false;
           request.onupgradeneeded = () => request.result.createObjectStore('data');
           request.onsuccess = () => { if (settled) request.result.close(); else { settled = true; resolve(request.result); } };

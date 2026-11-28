@@ -472,7 +472,7 @@ def persist_analysis_for_record(
         select(DiaryRecord).where(
             DiaryRecord.user_id == user.id,
             DiaryRecord.client_record_id == client_record_id,
-        )
+        ).with_for_update()
     )
     if row is None or row.version != expected_version or row.text != expected_text:
         return False
