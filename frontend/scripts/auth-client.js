@@ -3,6 +3,7 @@
   let token = null;
   let refreshInFlight = null;
   let refreshTimer = null;
+  let currentUser = null;
 
   async function request(path, options = {}) {
     const headers = new Headers(options.headers || {});
@@ -21,6 +22,7 @@
 
   function acceptSession(data) {
     token = data.access_token;
+    currentUser = data.user;
     clearTimeout(refreshTimer);
     if (!data.consent_required && Number.isFinite(data.expires_in)) {
       refreshTimer = setTimeout(() => { void root.MomentAuth.refresh().catch(() => {}); },
@@ -49,9 +51,10 @@
     },
     logout: async () => {
       try { return await request('/api/auth/logout', { method: 'POST' }); }
-      finally { token = null; clearTimeout(refreshTimer); }
+      finally { token = null; currentUser = null; clearTimeout(refreshTimer); }
     },
     me: () => request('/api/auth/me'),
+    user: () => currentUser,
     request: async (path, options = {}) => {
       try { return await request(path, options); }
       catch (error) {

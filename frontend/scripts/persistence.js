@@ -66,7 +66,10 @@ async function restore() {
   loading = true;
   render();
   try {
-    const candidate = DiaryStorage.create(window.indexedDB);
+    const serverMode = typeof location !== 'undefined' && location.protocol !== 'file:';
+    const accountId = serverMode ? MomentAuth.user()?.id : null;
+    if (serverMode && !accountId) throw Error('계정 정보를 확인할 수 없어요.');
+    const candidate = DiaryStorage.create(window.indexedDB, accountId);
     const data = await candidate.load();
     // Never replace a memory-only draft with data that appeared while storage was unavailable.
     if (generation !== savedGeneration && data) throw Error('보관된 기록이 있어요. 현재 내용을 복사한 뒤 새로고침해 주세요.');
